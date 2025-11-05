@@ -1,0 +1,137 @@
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  AskMeAnythingApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub
+        - ${ResourceName} From Stack ${AWS::StackName}
+        - ResourceName: AskMeAnythingApi
+      StageName: Prod
+      DefinitionBody:
+        openapi: '3.0'
+        info: {}
+        paths:
+          /:
+            post:
+              responses:
+                '200':
+                  description: default OK response
+                  headers:
+                    Access-Control-Allow-Origin:
+                      schema:
+                        type: string
+              x-amazon-apigateway-integration:
+                credentials: !GetAtt AskMeAnythingApiToAskMeAnythingWorkflowRole.Arn
+                httpMethod: POST
+                type: aws
+                uri: !Sub arn:${AWS::Partition}:apigateway:${AWS::Region}:states:action/StartSyncExecution
+                responses:
+                  default:
+                    statusCode: 200
+                    responseParameters:
+                      method.response.header.Access-Control-Allow-Origin: '''*'''
+                    responseTemplates:
+                      application/json: |
+                        #set($inputRoot = $input.path('$'))
+                        #set($error = $inputRoot.error)
+                        {
+                        "answer": "$util.escapeJavaScript($inputRoot.output)",
+                        "error": "$error"
+                        }
+                requestTemplates:
+                  application/json: !Sub |-
+                    {
+                      "input": "$util.escapeJavaScript($input.json('$'))",
+                      "name": "$context.requestId",
+                      "stateMachineArn": "${AskMeAnythingWorkflow}"
+                    }
+      EndpointConfiguration: REGIONAL
+      TracingEnabled: true
+      Cors:
+        AllowOrigin: '''*'''
+        AllowHeaders: '''*'''
+        AllowMethods: '''*'''
+        MaxAge: 5
+  AskMeAnythingWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Definition:
+        StartAt: Generate Answer
+        States:
+          Generate Answer:
+            Type: Task
+            Resource: arn:aws:states:::bedrock:invokeModel
+            Parameters:
+              ModelId: arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-micro-v1:0
+              Body:
+                inferenceConfig:
+                  max_new_tokens: 1000
+                messages:
+                  - role: user
+                    content:
+                      - text.$: $.ask
+            End: true
+            OutputPath: $.Body.output.message.content[0].text
+      Logging:
+        Level: ALL
+        IncludeExecutionData: true
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt AskMeAnythingWorkflowLogGroup.Arn
+      Policies:
+        - AWSXrayWriteOnlyAccess
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: '*'
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: arn:aws:bedrock:*::foundation-model/amazon.nova-micro-v1:0
+      Tracing:
+        Enabled: true
+      Type: EXPRESS
+      DefinitionSubstitutions: {}
+      Events:
+        AskMeAnythingApiPOST:
+          Type: Api
+          Properties:
+            Path: /
+            Method: POST
+            RestApiId: !Ref AskMeAnythingApi
+  AskMeAnythingWorkflowLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub
+        - /aws/vendedlogs/states/${AWS::StackName}-${ResourceId}-Logs
+        - ResourceId: AskMeAnythingWorkflow
+  AskMeAnythingApiToAskMeAnythingWorkflowRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Principal:
+              Service: !Sub apigateway.${AWS::URLSuffix}
+      Policies:
+        - PolicyName: ExecuteStateMachine
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartSyncExecution
+                Resource: !GetAtt AskMeAnythingWorkflow.Arn
+Outputs:
+  AskMeAnythingApi:
+    Description: Amazon API Gateway endpoint URL for Prod stage
+    Value: !Sub https://${AskMeAnythingApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/
