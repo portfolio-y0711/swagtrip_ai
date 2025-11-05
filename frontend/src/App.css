@@ -23,6 +23,24 @@
   color: #333;
 }
 
+.breadcrumb {
+  background: #e9ecef;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 15px;
+  font-size: 12px;
+  color: #495057;
+}
+
+.breadcrumb-item {
+  font-weight: 500;
+}
+
+.breadcrumb-separator {
+  color: #6c757d;
+  font-weight: normal;
+}
+
 .message-list {
   flex: 1;
   overflow-y: auto;
