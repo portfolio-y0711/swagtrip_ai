@@ -1,67 +1,81 @@
-import { useState } from "react";
+import { useState } from 'react'
+import './App.css'
 
-export default function App() {
-  const [ask, setAsk] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [loading, setLoading] = useState(false);
+function App() {
+  const [customerMessages, setCustomerMessages] = useState([
+    "안녕하세요. 숙박시설 고객센터입니다.",
+    "원하시는 서비스를 선택해주세요.",
+    "1. 예약 문의",
+    "2. 현장 문의", 
+    "3. 기타 문의"
+  ])
+  const [customerMenus, setCustomerMenus] = useState([
+    { number: 1, text: "예약 문의" },
+    { number: 2, text: "현장 문의" },
+    { number: 3, text: "기타 문의" }
+  ])
+  const [partnerMessages, setPartnerMessages] = useState([])
+  const [partnerMenus, setPartnerMenus] = useState([])
 
-  const askAnything = async () => {
-    if (!ask.trim()) return;
-
-    setLoading(true);
-    setAnswer("");
-
-    try {
-      const response = await fetch("https://qoro8glxig.execute-api.us-east-1.amazonaws.com/Prod/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ ask }),
-      });
-
-      const text = await response.text();
-      const data = JSON.parse(text.replaceAll("\\'", "'"));
-
-      if (data.error !== "") {
-        setAnswer(data.error);
-      } else {
-        setAnswer(`Q. ${ask}\n\nA. ${data.answer.replaceAll("\\n", "\n")}`);
-      }
-
-      setAsk("");
-    } catch (err) {
-      console.error(err);
-      setAnswer("⚠️ Error occurred. Check server or network.");
-    } finally {
-      setLoading(false);
+  const handleCustomerMenu = (menuNumber) => {
+    if (menuNumber === 1) {
+      setCustomerMessages(prev => [...prev, "예약 문의를 선택하셨습니다."])
+      setPartnerMessages(prev => [...prev, "고객이 예약 문의를 요청했습니다."])
+    } else {
+      setCustomerMessages(prev => [...prev, "죄송합니다. 해당 메뉴는 아직 구현되지 않았습니다."])
     }
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") askAnything();
-  };
+  }
 
   return (
-    <div className="container">
-      <h1>🔍 Ask Me Anything</h1>
+    <div className="ars-container">
+      <div className="panel">
+        <h3>고객 안내 멘트</h3>
+        <div className="message-list">
+          {customerMessages.map((msg, index) => (
+            <div key={index} className="message">{msg}</div>
+          ))}
+        </div>
+      </div>
 
-      <input
-        type="text"
-        value={ask}
-        onChange={(e) => setAsk(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder="Ask Me Anything"
-        id="ask"
-      />
+      <div className="panel">
+        <h3>고객 메뉴</h3>
+        <div className="menu-list">
+          {customerMenus.map((menu) => (
+            <button 
+              key={menu.number} 
+              className="menu-button"
+              onClick={() => handleCustomerMenu(menu.number)}
+            >
+              {menu.number}. {menu.text}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {loading && <div id="loading">Loading...</div>}
+      <div className="panel">
+        <h3>협력사 확인 메시지</h3>
+        <div className="message-list">
+          {partnerMessages.map((msg, index) => (
+            <div key={index} className="message">{msg}</div>
+          ))}
+        </div>
+      </div>
 
-      {answer && (
-        <pre id="answer" style={{ whiteSpace: "pre-wrap", marginTop: "1rem" }}>
-          {answer}
-        </pre>
-      )}
+      <div className="panel">
+        <h3>협력사 메뉴</h3>
+        <div className="menu-list">
+          {partnerMenus.map((menu) => (
+            <button 
+              key={menu.number} 
+              className="menu-button"
+            >
+              {menu.number}. {menu.text}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
-  );
+  )
 }
+
+export default App
