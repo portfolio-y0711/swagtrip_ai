@@ -85,7 +85,7 @@ function App() {
           {breadcrumb.map((item, index) => (
             <span key={index} className="breadcrumb-item">
               {item}
-              {index < breadcrumb.length - 1 && <span className="breadcrumb-separator"> > </span>}
+              {index < breadcrumb.length - 1 && <span className="breadcrumb-separator"> &gt; </span>}
             </span>
           ))}
         </div>
