@@ -10,19 +10,56 @@ function App() {
     "3. 기타 문의"
   ])
   const [customerMenus, setCustomerMenus] = useState([
-    { number: 1, text: "예약 문의" },
-    { number: 2, text: "현장 문의" },
-    { number: 3, text: "기타 문의" }
+    { number: 1, text: "예약 문의", disabled: false },
+    { number: 2, text: "현장 문의", disabled: false },
+    { number: 3, text: "기타 문의", disabled: false }
   ])
   const [partnerMessages, setPartnerMessages] = useState([])
   const [partnerMenus, setPartnerMenus] = useState([])
+  const [currentLevel, setCurrentLevel] = useState('main')
 
   const handleCustomerMenu = (menuNumber) => {
-    if (menuNumber === 1) {
-      setCustomerMessages(prev => [...prev, "예약 문의를 선택하셨습니다."])
-      setPartnerMessages(prev => [...prev, "고객이 예약 문의를 요청했습니다."])
-    } else {
-      setCustomerMessages(prev => [...prev, "죄송합니다. 해당 메뉴는 아직 구현되지 않았습니다."])
+    if (currentLevel === 'main') {
+      if (menuNumber === 1) {
+        setCustomerMessages(prev => [...prev, 
+          "예약 문의를 선택하셨습니다.",
+          "원하시는 예약 문의 유형을 선택해주세요.",
+          "1. 취소 문의",
+          "2. 변경 문의",
+          "0. 상위 메뉴"
+        ])
+        setCustomerMenus([
+          { number: 1, text: "취소 문의", disabled: false },
+          { number: 2, text: "변경 문의", disabled: false },
+          { number: 0, text: "상위 메뉴", disabled: false }
+        ])
+        setPartnerMessages(prev => [...prev, "고객이 예약 문의를 요청했습니다."])
+        setCurrentLevel('reservation')
+      } else {
+        setCustomerMessages(prev => [...prev, "죄송합니다. 해당 메뉴는 아직 구현되지 않았습니다."])
+      }
+    } else if (currentLevel === 'reservation') {
+      if (menuNumber === 0) {
+        setCustomerMessages(prev => [...prev, 
+          "상위 메뉴로 돌아갑니다.",
+          "원하시는 서비스를 선택해주세요.",
+          "1. 예약 문의",
+          "2. 현장 문의", 
+          "3. 기타 문의"
+        ])
+        setCustomerMenus([
+          { number: 1, text: "예약 문의", disabled: false },
+          { number: 2, text: "현장 문의", disabled: false },
+          { number: 3, text: "기타 문의", disabled: false }
+        ])
+        setCurrentLevel('main')
+      } else if (menuNumber === 1) {
+        setCustomerMessages(prev => [...prev, "취소 문의를 선택하셨습니다."])
+        setPartnerMessages(prev => [...prev, "고객이 예약 취소 문의를 요청했습니다."])
+      } else if (menuNumber === 2) {
+        setCustomerMessages(prev => [...prev, "변경 문의를 선택하셨습니다."])
+        setPartnerMessages(prev => [...prev, "고객이 예약 변경 문의를 요청했습니다."])
+      }
     }
   }
 
@@ -43,8 +80,9 @@ function App() {
           {customerMenus.map((menu) => (
             <button 
               key={menu.number} 
-              className="menu-button"
+              className={`menu-button ${menu.disabled ? 'disabled' : ''}`}
               onClick={() => handleCustomerMenu(menu.number)}
+              disabled={menu.disabled}
             >
               {menu.number}. {menu.text}
             </button>
