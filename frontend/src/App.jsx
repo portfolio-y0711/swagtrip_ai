@@ -18,6 +18,11 @@ function App() {
   const [partnerMessages, setPartnerMessages] = useState([])
   const [partnerMenus, setPartnerMenus] = useState([])
   const [nolMessages, setNolMessages] = useState([])
+  const [partnerResponse, setPartnerResponse] = useState('')
+  const [displayedNolMessages, setDisplayedNolMessages] = useState([])
+  const [displayedPartnerMessages, setDisplayedPartnerMessages] = useState([])
+  const [isNolTyping, setIsNolTyping] = useState(false)
+  const [isPartnerTyping, setIsPartnerTyping] = useState(false)
   const [currentLevel, setCurrentLevel] = useState('main')
   const [breadcrumb, setBreadcrumb] = useState(['메인 메뉴'])
   const [reservationNumber, setReservationNumber] = useState('15771577')
@@ -65,15 +70,101 @@ function App() {
     }
   }, [customerMessages, displayedMessages, isTyping])
 
+  useEffect(() => {
+    if (nolMessages.length > displayedNolMessages.length && !isNolTyping) {
+      setHighlightPanel('nol-system')
+      setIsNolTyping(true)
+      const newMessage = nolMessages[displayedNolMessages.length]
+      const words = newMessage.split(' ')
+      let currentText = ''
+      
+      words.forEach((word, index) => {
+        setTimeout(() => {
+          currentText += (index > 0 ? ' ' : '') + word
+          setDisplayedNolMessages(prev => {
+            const newMessages = [...prev]
+            newMessages[displayedNolMessages.length] = currentText
+            return newMessages
+          })
+          
+          if (index === words.length - 1) {
+            setTimeout(() => {
+              setIsNolTyping(false)
+              if (displayedNolMessages.length + 1 === nolMessages.length) {
+                // NOL 시스템 완료 후 협력사 메시지 시작
+                setTimeout(() => {
+                  setPartnerMessages([
+                    "고객 변경 요청이 접수되었습니다.",
+                    `예약번호: ${reservationNumber}`,
+                    `변경 내용: ${changeRequest}`,
+                    "위 변경 요청을 수락하시겠습니까?"
+                  ])
+                }, 500)
+              }
+            }, 100)
+          }
+        }, index * 150)
+      })
+    }
+  }, [nolMessages, displayedNolMessages, isNolTyping, reservationNumber, changeRequest])
+
+  useEffect(() => {
+    if (partnerMessages.length > displayedPartnerMessages.length && !isPartnerTyping) {
+      setHighlightPanel('partner-messages')
+      setIsPartnerTyping(true)
+      const newMessage = partnerMessages[displayedPartnerMessages.length]
+      const words = newMessage.split(' ')
+      let currentText = ''
+      
+      words.forEach((word, index) => {
+        setTimeout(() => {
+          currentText += (index > 0 ? ' ' : '') + word
+          setDisplayedPartnerMessages(prev => {
+            const newMessages = [...prev]
+            newMessages[displayedPartnerMessages.length] = currentText
+            return newMessages
+          })
+          
+          if (index === words.length - 1) {
+            setTimeout(() => {
+              setIsPartnerTyping(false)
+              if (displayedPartnerMessages.length + 1 === partnerMessages.length) {
+                // 협력사 메시지 완료 후 메뉴 표시
+                setTimeout(() => {
+                  setPartnerMenus([
+                    { number: 1, text: "예", disabled: false },
+                    { number: 2, text: "아니오", disabled: false }
+                  ])
+                  setHighlightPanel('partner-menu')
+                }, 500)
+              }
+            }, 100)
+          }
+        }, index * 150)
+      })
+    }
+  }, [partnerMessages, displayedPartnerMessages, isPartnerTyping])
+
   const handleSubmitChange = () => {
     setCustomerMessages(prev => [...prev, 
       `예약번호: ${reservationNumber}`,
       `변경 요청: ${changeRequest}`,
-      "변경 요청이 접수되었습니다. 최대한 빠르게 처리해 드리겠습니다. 전화를 종료합니다"
+      "변경 요청이 접수되었습니다. 잠시만 기다려주세요."
     ])
-    setPartnerMessages(prev => [...prev, 
-      `예약번호 ${reservationNumber} 변경 요청: ${changeRequest}`
+    
+    // NOL 시스템 처리
+    setNolMessages([
+      `예약번호 ${reservationNumber}로 협력사를 찾는 중...`,
+      "예약 정보 조회 완료:",
+      "협력사명: 제주 바다뷰 펜션",
+      "방 종류: 오션뷰 더블룸",
+      "예약날짜: 2024-11-05 ~ 2024-11-06",
+      "고객명: 윤**"
     ])
+    
+    setDisplayedNolMessages([])
+    setDisplayedPartnerMessages([])
+    setPartnerMenus([])
   }
 
   const handleCustomerMenu = (menuNumber) => {
@@ -91,7 +182,6 @@ function App() {
           { number: 2, text: "취소 문의", disabled: false },
           { number: 0, text: "상위 메뉴", disabled: false }
         ])
-        setPartnerMessages(prev => [...prev, "고객이 예약 문의를 요청했습니다."])
         setCurrentLevel('reservation')
         setBreadcrumb(['메인 메뉴', '예약 문의'])
       } else {
@@ -115,14 +205,12 @@ function App() {
         setBreadcrumb(['메인 메뉴'])
       } else if (menuNumber === 2) {
         setCustomerMessages(prev => [...prev, "취소 문의를 선택하셨습니다."])
-        setPartnerMessages(prev => [...prev, "고객이 예약 취소 문의를 요청했습니다."])
         setBreadcrumb(['메인 메뉴', '예약 문의', '취소 문의'])
       } else if (menuNumber === 1) {
         setCustomerMessages(prev => [...prev, 
           "변경 문의를 선택하셨습니다.",
           "예약번호와 변경 요청 내역을 입력해주세요."
         ])
-        setPartnerMessages(prev => [...prev, "고객이 예약 변경 문의를 요청했습니다."])
         setBreadcrumb(['메인 메뉴', '예약 문의', '변경 문의'])
         setCurrentLevel('change-input')
       }
@@ -188,31 +276,32 @@ function App() {
         )}
       </div>
 
-      <div className="panel">
+      <div className={`panel ${highlightPanel === 'nol-system' ? 'highlight' : ''}`}>
         <h3>NOL 시스템</h3>
         <div className="message-list">
-          {nolMessages.map((msg, index) => (
+          {displayedNolMessages.map((msg, index) => (
             <div key={index} className="message">{msg}</div>
           ))}
         </div>
       </div>
 
-      <div className="panel">
+      <div className={`panel ${highlightPanel === 'partner-messages' ? 'highlight' : ''}`}>
         <h3>협력사 안내 멘트</h3>
         <div className="message-list">
-          {partnerMessages.map((msg, index) => (
+          {displayedPartnerMessages.map((msg, index) => (
             <div key={index} className="message">{msg}</div>
           ))}
         </div>
       </div>
 
-      <div className="panel">
+      <div className={`panel ${highlightPanel === 'partner-menu' ? 'highlight' : ''}`}>
         <h3>협력사 메뉴</h3>
         <div className="menu-list">
           {partnerMenus.map((menu) => (
             <button 
               key={menu.number} 
-              className="menu-button"
+              className={`menu-button ${menu.disabled ? 'disabled' : ''}`}
+              disabled={menu.disabled}
             >
               {menu.number}. {menu.text}
             </button>
