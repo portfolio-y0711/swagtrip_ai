@@ -31,9 +31,9 @@
 - [x] `components/PartnerMenu.jsx` - 협력사 메뉴 컴포넌트
 
 ### Step 3: 상태 관리 개선
-- [ ] `context/AppContext.js` - 전역 상태 관리 컨텍스트 생성
-- [ ] `reducers/appReducer.js` - 상태 변경 로직을 리듀서로 분리
-- [ ] 이벤트 기반 상태 업데이트 구조 구현
+- [x] `context/AppContext.tsx` - 전역 상태 관리 컨텍스트 생성
+- [x] `reducers/appReducer.ts` - 상태 변경 로직을 리듀서로 분리
+- [x] 이벤트 기반 상태 업데이트 구조 구현
 
 ### Step 4: 컴포넌트별 세부 구현
 
