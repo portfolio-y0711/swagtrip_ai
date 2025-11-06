@@ -17,7 +17,7 @@ function App(): JSX.Element {
   const { displayedMessages: displayedCustomerMessages, isTyping: isCustomerTyping } = useTypingEffect(
     state.customerMessages, 
     () => {
-      // 타이핑 완료 후 고객 메뉴 하이라이트
+      // 고객 메시지 타이핑 완료 후 고객 메뉴 하이라이트
       actions.setHighlightPanel('customer-menu')
     }
   )
@@ -50,18 +50,17 @@ function App(): JSX.Element {
     }
   )
 
-  // 타이핑 중일 때 해당 패널 하이라이트
+  // 타이핑 상태에 따른 하이라이트 제어 (하나의 패널만 하이라이트)
   useEffect(() => {
-    if (isCustomerTyping) actions.setHighlightPanel('customer-messages')
-  }, [isCustomerTyping, actions])
-
-  useEffect(() => {
-    if (isNolTyping) actions.setHighlightPanel('nol-system')
-  }, [isNolTyping, actions])
-
-  useEffect(() => {
-    if (isPartnerTyping) actions.setHighlightPanel('partner-messages')
-  }, [isPartnerTyping, actions])
+    if (isCustomerTyping) {
+      actions.setHighlightPanel('customer-messages')
+    } else if (isNolTyping) {
+      actions.setHighlightPanel('nol-system')
+    } else if (isPartnerTyping) {
+      actions.setHighlightPanel('partner-messages')
+    }
+    // 타이핑이 끝나면 각 useTypingEffect의 onComplete에서 다음 패널을 하이라이트
+  }, [isCustomerTyping, isNolTyping, isPartnerTyping, actions])
 
   const handleSubmitChange = (): void => {
     actions.setCustomerMessages([...state.customerMessages,
