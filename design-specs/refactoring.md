@@ -60,9 +60,9 @@
 - [ ] 승인/거부 로직 구현
 
 ### Step 5: 이벤트 시스템 구현
-- [ ] `events/eventTypes.js` - 이벤트 타입 정의
-- [ ] `events/eventEmitter.js` - 커스텀 이벤트 시스템
-- [ ] 컴포넌트 간 이벤트 기반 통신 구현
+- [x] `events/eventTypes.ts` - 이벤트 타입 정의
+- [x] `events/eventEmitter.ts` - 커스텀 이벤트 시스템
+- [x] 컴포넌트 간 이벤트 기반 통신 구현
 
 ### Step 6: App.jsx 리팩토링
 - [x] 기존 하드코딩된 로직 제거

@@ -1,7 +1,11 @@
 import { useEffect } from 'react'
 import { useTypingEffect } from './hooks/useTypingEffect'
+import { useEventBus } from './hooks/useEventBus'
 import { useAppContext } from './hooks/useAppContext'
 import { useAppActions } from './hooks/useAppActions'
+import { EventType } from './events/eventTypes'
+import { eventBus } from './events/eventEmitter'
+import './services/businessLogic' // Initialize business logic service
 import { RESERVATION_MENUS, PARTNER_MENUS, MENU_LEVELS, INITIAL_CUSTOMER_MENUS } from './utils/constants'
 import CustomerMessages from './components/CustomerMessages'
 import CustomerMenu from './components/CustomerMenu'
@@ -13,27 +17,59 @@ import './App.css'
 function App(): JSX.Element {
   const { state } = useAppContext()
   const actions = useAppActions()
+  const { emit } = useEventBus()
+
+  // Event listeners for UI updates
+  useEffect(() => {
+    const unsubscribers = [
+      eventBus.on(EventType.HIGHLIGHT_PANEL, ({ panelName }) => {
+        actions.setHighlightPanel(panelName)
+      }),
+
+      eventBus.on(EventType.NOL_PROCESSING_START, ({ reservationNumber }) => {
+        actions.setNolMessages([
+          `예약번호 ${reservationNumber}로 협력사를 찾는 중...`,
+          "예약 정보 조회 완료:",
+          "협력사명: 제주 바다뷰 펜션",
+          "방 종류: 오션뷰 더블룸",
+          "예약날짜: 2024-11-05 ~ 2024-11-06",
+          "고객명: 윤**"
+        ])
+      }),
+
+      eventBus.on(EventType.PARTNER_REQUEST_RECEIVED, ({ reservationNumber }) => {
+        actions.setPartnerMessages([
+          "고객 변경 요청이 접수되었습니다.",
+          `예약번호: ${reservationNumber}`,
+          `변경 내용: ${state.changeRequest}`,
+          "위 변경 요청을 수락하시겠습니까?"
+        ])
+      }),
+
+      eventBus.on(EventType.PARTNER_RESPONSE_REQUIRED, () => {
+        actions.setPartnerMenus(PARTNER_MENUS)
+        emit(EventType.HIGHLIGHT_PANEL, { panelName: 'partner-menu' })
+      })
+    ]
+
+    return () => {
+      unsubscribers.forEach(unsubscribe => unsubscribe())
+    }
+  }, [actions, emit, state.changeRequest])
 
   const { displayedMessages: displayedCustomerMessages, isTyping: isCustomerTyping } = useTypingEffect(
     state.customerMessages, 
     () => {
-      // 고객 메시지 타이핑 완료 후 고객 메뉴 하이라이트
-      actions.setHighlightPanel('customer-menu')
+      emit(EventType.CUSTOMER_MESSAGE_COMPLETE, { messageCount: displayedCustomerMessages.length })
+      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'customer-menu' })
     }
   )
 
   const { displayedMessages: displayedNolMessages, isTyping: isNolTyping } = useTypingEffect(
     state.nolMessages,
     () => {
-      if (displayedNolMessages.length + 1 === state.nolMessages.length) {
-        setTimeout(() => {
-          actions.setPartnerMessages([
-            "고객 변경 요청이 접수되었습니다.",
-            `예약번호: ${state.reservationNumber}`,
-            `변경 내용: ${state.changeRequest}`,
-            "위 변경 요청을 수락하시겠습니까?"
-          ])
-        }, 500)
+      if (displayedNolMessages.length === state.nolMessages.length) {
+        emit(EventType.NOL_PROCESSING_COMPLETE, { partnerInfo: {} })
       }
     }
   )
@@ -41,26 +77,22 @@ function App(): JSX.Element {
   const { displayedMessages: displayedPartnerMessages, isTyping: isPartnerTyping } = useTypingEffect(
     state.partnerMessages,
     () => {
-      if (displayedPartnerMessages.length + 1 === state.partnerMessages.length) {
-        setTimeout(() => {
-          actions.setPartnerMenus(PARTNER_MENUS)
-          actions.setHighlightPanel('partner-menu')
-        }, 500)
+      if (displayedPartnerMessages.length === state.partnerMessages.length) {
+        emit(EventType.PARTNER_RESPONSE_REQUIRED, undefined)
       }
     }
   )
 
-  // 타이핑 상태에 따른 하이라이트 제어 (하나의 패널만 하이라이트)
+  // Typing state management
   useEffect(() => {
     if (isCustomerTyping) {
-      actions.setHighlightPanel('customer-messages')
+      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'customer-messages' })
     } else if (isNolTyping) {
-      actions.setHighlightPanel('nol-system')
+      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'nol-system' })
     } else if (isPartnerTyping) {
-      actions.setHighlightPanel('partner-messages')
+      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'partner-messages' })
     }
-    // 타이핑이 끝나면 각 useTypingEffect의 onComplete에서 다음 패널을 하이라이트
-  }, [isCustomerTyping, isNolTyping, isPartnerTyping, actions])
+  }, [isCustomerTyping, isNolTyping, isPartnerTyping, emit])
 
   const handleSubmitChange = (): void => {
     actions.setCustomerMessages([...state.customerMessages,
@@ -69,17 +101,19 @@ function App(): JSX.Element {
       "변경 요청이 접수되었습니다. 잠시만 기다려주세요."
     ])
     
-    actions.setNolMessages([
-      `예약번호 ${state.reservationNumber}로 협력사를 찾는 중...`,
-      "예약 정보 조회 완료:",
-      "협력사명: 제주 바다뷰 펜션",
-      "방 종류: 오션뷰 더블룸",
-      "예약날짜: 2024-11-05 ~ 2024-11-06",
-      "고객명: 윤**"
-    ])
+    emit(EventType.CUSTOMER_INPUT_SUBMITTED, {
+      reservationNumber: state.reservationNumber,
+      changeRequest: state.changeRequest
+    })
   }
 
   const handleCustomerMenu = (menuNumber: number): void => {
+    emit(EventType.CUSTOMER_MENU_SELECTED, {
+      menuNumber,
+      level: state.currentLevel
+    })
+
+    // Handle UI state changes
     if (state.currentLevel === MENU_LEVELS.MAIN) {
       if (menuNumber === 1) {
         actions.setCustomerMessages([...state.customerMessages,
