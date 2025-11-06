@@ -69,12 +69,12 @@ Resources:
                 messages:
                   - role: user
                     content:
-                      - text.$: !Sub |
-                          입력 파라미터의 파트너사명과 예약번호를 이용해 파트너사 사장님께 고객의 요청사항을 전달하는 스크립트를 작성해줘. 자연스러운 대화체로 친절하게 요청사항을 전달하고 이를 수락할지 아닐지를 물어봐주고. 수락하면 Yes 버튼 거절이면 No 버튼을 눌러달라고 끝맺어줘.
-                          
-                          파트너사명: ${$.partnerName}
-                          예약번호: ${$.reservationNo}
-                          고객 요청사항: ${$.ask}
+                      - text.$: >
+                          States.Format('입력 파라미터의 파트너사명과 예약번호를 이용해 파트너사 사장님께 고객의 요청사항을 전달하는 스크립트를 작성해줘. 자연스러운 대화체로 친절하게 요청사항을 전달하고 이를 수락할지 아닐지를 물어봐주고. 수락하면 Yes 버튼 거절이면 No 버튼을 눌러달라고 끝맺어줘.
+
+                          파트너사명: {}
+                          예약번호: {}
+                          고객 요청사항: {}', $.partnerName, $.reservationNo, $.ask)
             End: true
             OutputPath: $.Body.output.message.content[0].text
       Logging:
