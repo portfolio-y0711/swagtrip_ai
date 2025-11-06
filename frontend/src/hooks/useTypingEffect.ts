@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react'
+import { TypingEffectReturn } from '../types'
 
-export const useTypingEffect = (messages, onComplete) => {
-  const [displayedMessages, setDisplayedMessages] = useState([])
-  const [isTyping, setIsTyping] = useState(false)
+export const useTypingEffect = (
+  messages: string[], 
+  onComplete?: () => void
+): TypingEffectReturn => {
+  const [displayedMessages, setDisplayedMessages] = useState<string[]>([])
+  const [isTyping, setIsTyping] = useState<boolean>(false)
 
   useEffect(() => {
     if (messages.length > displayedMessages.length && !isTyping) {

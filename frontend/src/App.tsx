@@ -1,35 +1,36 @@
 import { useState, useEffect, useRef } from 'react'
+import { Menu, MenuLevel } from './types'
 import './App.css'
 
-function App() {
-  const [customerMessages, setCustomerMessages] = useState([
+function App(): JSX.Element {
+  const [customerMessages, setCustomerMessages] = useState<string[]>([
     "안녕하세요. 숙박시설 고객센터입니다.",
     "원하시는 서비스를 선택해주세요.",
     "1. 예약 문의",
     "2. 현장 문의", 
     "3. 기타 문의"
   ])
-  const customerMessagesRef = useRef(null)
-  const [customerMenus, setCustomerMenus] = useState([
+  const customerMessagesRef = useRef<HTMLDivElement>(null)
+  const [customerMenus, setCustomerMenus] = useState<Menu[]>([
     { number: 1, text: "예약 문의", disabled: false },
     { number: 2, text: "현장 문의", disabled: false },
     { number: 3, text: "기타 문의", disabled: false }
   ])
-  const [partnerMessages, setPartnerMessages] = useState([])
-  const [partnerMenus, setPartnerMenus] = useState([])
-  const [nolMessages, setNolMessages] = useState([])
-  const [partnerResponse, setPartnerResponse] = useState('')
-  const [displayedNolMessages, setDisplayedNolMessages] = useState([])
-  const [displayedPartnerMessages, setDisplayedPartnerMessages] = useState([])
-  const [isNolTyping, setIsNolTyping] = useState(false)
-  const [isPartnerTyping, setIsPartnerTyping] = useState(false)
-  const [currentLevel, setCurrentLevel] = useState('main')
-  const [breadcrumb, setBreadcrumb] = useState(['메인 메뉴'])
-  const [reservationNumber, setReservationNumber] = useState('15771577')
-  const [changeRequest, setChangeRequest] = useState('오늘 밤 제주도 펜션 예약했는데 비행기가 지연되어 체크인 시간을 밤 10시로 변경할 수 있나요')
-  const [displayedMessages, setDisplayedMessages] = useState([])
-  const [isTyping, setIsTyping] = useState(false)
-  const [highlightPanel, setHighlightPanel] = useState('')
+  const [partnerMessages, setPartnerMessages] = useState<string[]>([])
+  const [partnerMenus, setPartnerMenus] = useState<Menu[]>([])
+  const [nolMessages, setNolMessages] = useState<string[]>([])
+
+  const [displayedNolMessages, setDisplayedNolMessages] = useState<string[]>([])
+  const [displayedPartnerMessages, setDisplayedPartnerMessages] = useState<string[]>([])
+  const [isNolTyping, setIsNolTyping] = useState<boolean>(false)
+  const [isPartnerTyping, setIsPartnerTyping] = useState<boolean>(false)
+  const [currentLevel, setCurrentLevel] = useState<MenuLevel>('main')
+  const [breadcrumb, setBreadcrumb] = useState<string[]>(['메인 메뉴'])
+  const [reservationNumber, setReservationNumber] = useState<string>('15771577')
+  const [changeRequest, setChangeRequest] = useState<string>('오늘 밤 제주도 펜션 예약했는데 비행기가 지연되어 체크인 시간을 밤 10시로 변경할 수 있나요')
+  const [displayedMessages, setDisplayedMessages] = useState<string[]>([])
+  const [isTyping, setIsTyping] = useState<boolean>(false)
+  const [highlightPanel, setHighlightPanel] = useState<string>('')
 
   useEffect(() => {
     setDisplayedMessages(customerMessages.slice(0, 5))
@@ -145,7 +146,7 @@ function App() {
     }
   }, [partnerMessages, displayedPartnerMessages, isPartnerTyping])
 
-  const handleSubmitChange = () => {
+  const handleSubmitChange = (): void => {
     setCustomerMessages(prev => [...prev, 
       `예약번호: ${reservationNumber}`,
       `변경 요청: ${changeRequest}`,
@@ -167,7 +168,7 @@ function App() {
     setPartnerMenus([])
   }
 
-  const handleCustomerMenu = (menuNumber) => {
+  const handleCustomerMenu = (menuNumber: number): void => {
     if (currentLevel === 'main') {
       if (menuNumber === 1) {
         setCustomerMessages(prev => [...prev, 
@@ -253,7 +254,7 @@ function App() {
               <textarea 
                 value={changeRequest}
                 onChange={(e) => setChangeRequest(e.target.value)}
-                rows="4"
+                rows={4}
               />
             </div>
             <button className="submit-button" onClick={handleSubmitChange}>

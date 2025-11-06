@@ -1,4 +1,11 @@
-const PartnerMenu = ({ menus, isHighlighted }) => {
+import { Menu } from '../types'
+
+interface PartnerMenuProps {
+  menus: Menu[]
+  isHighlighted: boolean
+}
+
+const PartnerMenu: React.FC<PartnerMenuProps> = ({ menus, isHighlighted }) => {
   return (
     <div className={`panel ${isHighlighted ? 'highlight' : ''}`}>
       <h3>협력사 메뉴</h3>

@@ -1,7 +1,12 @@
 import { useRef, useEffect } from 'react'
 
-const CustomerMessages = ({ messages, isHighlighted }) => {
-  const messagesRef = useRef(null)
+interface CustomerMessagesProps {
+  messages: string[]
+  isHighlighted: boolean
+}
+
+const CustomerMessages: React.FC<CustomerMessagesProps> = ({ messages, isHighlighted }) => {
+  const messagesRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (messagesRef.current) {

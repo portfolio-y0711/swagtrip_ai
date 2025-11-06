@@ -12,7 +12,7 @@ export default defineConfig(({ command }) => {
       name: 'fix-html-structure',
       transformIndexHtml: {
         enforce: 'post',
-        transform(html) {
+        transform(html: string) {
           return html
             .replace(/type="module"/g, '')
             .replace(/crossorigin/g, '')
@@ -34,7 +34,7 @@ export default defineConfig(({ command }) => {
           format: 'iife',
           entryFileNames: 'script.js',
           assetFileNames: (assetInfo) => {
-            if (assetInfo.name.endsWith('.css')) {
+            if (assetInfo.name?.endsWith('.css')) {
               return 'styles.css'
             }
             return '[name].[ext]'

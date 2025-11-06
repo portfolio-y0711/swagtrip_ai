@@ -1,4 +1,19 @@
-const CustomerMenu = ({ 
+import { Menu, MenuLevel } from '../types'
+
+interface CustomerMenuProps {
+  menus: Menu[]
+  breadcrumb: string[]
+  currentLevel: MenuLevel
+  reservationNumber: string
+  changeRequest: string
+  onMenuClick: (menuNumber: number) => void
+  onReservationNumberChange: (value: string) => void
+  onChangeRequestChange: (value: string) => void
+  onSubmitChange: () => void
+  isHighlighted: boolean
+}
+
+const CustomerMenu: React.FC<CustomerMenuProps> = ({ 
   menus, 
   breadcrumb, 
   currentLevel, 
@@ -36,7 +51,7 @@ const CustomerMenu = ({
             <textarea 
               value={changeRequest}
               onChange={(e) => onChangeRequestChange(e.target.value)}
-              rows="4"
+              rows={4}
             />
           </div>
           <button className="submit-button" onClick={onSubmitChange}>
