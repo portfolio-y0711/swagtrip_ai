@@ -70,11 +70,16 @@ Resources:
                   - role: user
                     content:
                       - text.$: >
-                          States.Format('입력 파라미터의 파트너사명과 예약번호를 이용해 파트너사 사장님께 고객의 요청사항을 전달하는 스크립트를 작성해줘. 자연스러운 대화체로 친절하게 요청사항을 전달하고 이를 수락할지 아닐지를 물어봐주고. 수락하면 Yes 버튼 거절이면 No 버튼을 눌러달라고 끝맺어줘.
+                          States.Format('파트너사 사장님께 직접 전달할 메시지만 작성해줘. 설명이나 코드는 포함하지 말고, 오직 사장님께 보낼 대화 메시지만 생성해줘.
 
-                          파트너사명: {}
-                          예약번호: {}
-                          고객 요청사항: {}', $.partnerName, $.reservationNo, $.ask)
+                          안녕하세요, {} 사장님!
+
+                          예약번호 {} 고객님으로부터 다음과 같은 요청이 들어왔습니다:
+                          {}
+
+                          이 요청을 수락해주실 수 있으실까요?
+
+                          수락하시면 Yes 버튼을, 거절하시면 No 버튼을 눌러주세요.', $.partnerName, $.reservationNo, $.ask)
             End: true
             OutputPath: $.Body.output.message.content[0].text
       Logging:
