@@ -9,23 +9,31 @@
 
 ### 1. API Gateway 엔드포인트
 - **엔드포인트**: `POST /`
-- **용도**: 사용자 질문을 받아 AI 모델로 전달하고 응답 반환
+- **용도**: 사용자 요청을 받아 AI 모델로 전달하고 요약 응답 반환
 - **CORS 설정**: 모든 오리진, 헤더, 메소드 허용
+- **요청 형식**:
+```json
+{
+  "ask": "사용자 요청 텍스트",
+  "partnerName": "파트너사명",
+  "reservationNo": "예약번호"
+}
+```
 - **응답 형식**:
 ```json
 {
-  "answer": "AI 모델 응답 텍스트",
+  "summary": "AI 모델 요약 응답",
   "error": "오류 정보 (있는 경우)"
 }
 ```
 
 ### 2. Step Functions 워크플로우
 - **타입**: EXPRESS (동기 실행)
-- **상태**: Generate Answer (단일 상태)
+- **상태**: Generate Summary (단일 상태)
 - **AI 모델 호출**: Amazon Bedrock Nova Micro v1.0
 - **입력 파라미터**:
   - `max_new_tokens`: 1000 (최대 토큰 수)
-  - `messages`: 사용자 질문 배열
+  - `messages`: 사용자 요청, 파트너사명, 예약번호 포함 컨텍스트
 
 ### 3. AI 모델 통합
 - **모델**: `amazon.nova-micro-v1:0`
@@ -65,20 +73,22 @@ POST https://{api-id}.execute-api.{region}.amazonaws.com/Prod/
 Content-Type: application/json
 
 {
-  "ask": "사용자 질문 텍스트"
+  "ask": "사용자 요청 텍스트",
+  "partnerName": "파트너사명",
+  "reservationNo": "예약번호"
 }
 
 // 응답 형식
 {
-  "answer": "AI 응답",
+  "summary": "AI 요약 응답",
   "error": null | "오류 메시지"
 }
 ```
 
 ### 2. 프론트엔드 통합 지점
-- **고객 문의 처리**: 복잡한 질문에 대한 AI 지원
-- **NOL 시스템 보완**: 자동화되지 않은 케이스 처리
-- **협력사 지원**: 의사결정 보조 정보 제공
+- **고객 문의 처리**: 복잡한 요청에 대한 AI 요약 지원
+- **NOL 시스템 보완**: 파트너사별 맞춤 처리 가이드
+- **협력사 지원**: 예약번호 기반 상황 요약 및 의사결정 보조
 
 ### 3. 오류 처리
 - **네트워크 오류**: 연결 실패 시 재시도 로직

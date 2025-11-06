@@ -120,10 +120,12 @@ const getGroupTheme = (type: MessageGroup['type']) => ({
 ```typescript
 interface AIRequest {
   ask: string
+  partnerName: string
+  reservationNo: string
 }
 
 interface AIResponse {
-  answer: string
+  summary: string
   error?: string
 }
 ```
