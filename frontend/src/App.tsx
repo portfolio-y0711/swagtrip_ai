@@ -1,6 +1,4 @@
-import { useEffect } from 'react'
-import { useTypingEffect } from './hooks/useTypingEffect'
-import { useEventBus } from './hooks/useEventBus'
+import { useEffect, useCallback } from 'react'
 import { useAppContext } from './hooks/useAppContext'
 import { useAppActions } from './hooks/useAppActions'
 import { EventType } from './events/eventTypes'
@@ -17,9 +15,58 @@ import './App.css'
 function App(): JSX.Element {
   const { state } = useAppContext()
   const actions = useAppActions()
-  const { emit } = useEventBus()
 
-  // Event listeners for UI updates
+  const handleCustomerMenuSelection = useCallback((menuNumber: number, level: string) => {
+    if (level === MENU_LEVELS.MAIN) {
+      if (menuNumber === 1) {
+        actions.setCustomerMessages([...state.customerMessages,
+          "예약 문의를 선택하셨습니다.",
+          "원하시는 예약 문의 유형을 선택해주세요.",
+          "1. 변경 문의",
+          "2. 취소 문의",
+          "0. 상위 메뉴"
+        ])
+        actions.setCustomerMenus(RESERVATION_MENUS)
+        actions.setCurrentLevel(MENU_LEVELS.RESERVATION)
+        actions.setBreadcrumb(['메인 메뉴', '예약 문의'])
+      } else {
+        actions.addCustomerMessage("죄송합니다. 해당 메뉴는 아직 구현되지 않았습니다.")
+      }
+    } else if (level === MENU_LEVELS.RESERVATION) {
+      if (menuNumber === 0) {
+        actions.setCustomerMessages([...state.customerMessages,
+          "상위 메뉴로 돌아갑니다.",
+          "원하시는 서비스를 선택해주세요.",
+          "1. 예약 문의",
+          "2. 현장 문의", 
+          "3. 기타 문의"
+        ])
+        actions.setCustomerMenus(INITIAL_CUSTOMER_MENUS)
+        actions.setCurrentLevel(MENU_LEVELS.MAIN)
+        actions.setBreadcrumb(['메인 메뉴'])
+      } else if (menuNumber === 2) {
+        actions.addCustomerMessage("취소 문의를 선택하셨습니다.")
+        actions.setBreadcrumb(['메인 메뉴', '예약 문의', '취소 문의'])
+      } else if (menuNumber === 1) {
+        actions.setCustomerMessages([...state.customerMessages,
+          "변경 문의를 선택하셨습니다.",
+          "예약번호와 변경 요청 내역을 입력해주세요."
+        ])
+        actions.setBreadcrumb(['메인 메뉴', '예약 문의', '변경 문의'])
+        actions.setCurrentLevel(MENU_LEVELS.CHANGE_INPUT)
+      }
+    }
+  }, [state.customerMessages, actions])
+
+  const handleCustomerInputSubmission = useCallback((reservationNumber: string, changeRequest: string) => {
+    actions.setCustomerMessages([...state.customerMessages,
+      `예약번호: ${reservationNumber}`,
+      `변경 요청: ${changeRequest}`,
+      "변경 요청이 접수되었습니다. 잠시만 기다려주세요."
+    ])
+  }, [state.customerMessages, actions])
+
+  // Global event listeners for state management
   useEffect(() => {
     const unsubscribers = [
       eventBus.on(EventType.HIGHLIGHT_PANEL, ({ panelName }) => {
@@ -48,117 +95,31 @@ function App(): JSX.Element {
 
       eventBus.on(EventType.PARTNER_RESPONSE_REQUIRED, () => {
         actions.setPartnerMenus(PARTNER_MENUS)
-        emit(EventType.HIGHLIGHT_PANEL, { panelName: 'partner-menu' })
+      }),
+
+      eventBus.on(EventType.CUSTOMER_MENU_SELECTED, ({ menuNumber, level }) => {
+        handleCustomerMenuSelection(menuNumber, level)
+      }),
+
+      eventBus.on(EventType.CUSTOMER_INPUT_SUBMITTED, ({ reservationNumber, changeRequest }) => {
+        handleCustomerInputSubmission(reservationNumber, changeRequest)
+      }),
+
+      eventBus.on(EventType.PARTNER_DECISION_MADE, ({ decision }) => {
+        console.log(`Partner decision: ${decision}`)
+        // Handle partner decision logic here
       })
     ]
 
     return () => {
       unsubscribers.forEach(unsubscribe => unsubscribe())
     }
-  }, [actions, emit, state.changeRequest])
-
-  const { displayedMessages: displayedCustomerMessages, isTyping: isCustomerTyping } = useTypingEffect(
-    state.customerMessages, 
-    () => {
-      emit(EventType.CUSTOMER_MESSAGE_COMPLETE, { messageCount: displayedCustomerMessages.length })
-      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'customer-menu' })
-    }
-  )
-
-  const { displayedMessages: displayedNolMessages, isTyping: isNolTyping } = useTypingEffect(
-    state.nolMessages,
-    () => {
-      if (displayedNolMessages.length === state.nolMessages.length) {
-        emit(EventType.NOL_PROCESSING_COMPLETE, { partnerInfo: {} })
-      }
-    }
-  )
-
-  const { displayedMessages: displayedPartnerMessages, isTyping: isPartnerTyping } = useTypingEffect(
-    state.partnerMessages,
-    () => {
-      if (displayedPartnerMessages.length === state.partnerMessages.length) {
-        emit(EventType.PARTNER_RESPONSE_REQUIRED, undefined)
-      }
-    }
-  )
-
-  // Typing state management
-  useEffect(() => {
-    if (isCustomerTyping) {
-      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'customer-messages' })
-    } else if (isNolTyping) {
-      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'nol-system' })
-    } else if (isPartnerTyping) {
-      emit(EventType.HIGHLIGHT_PANEL, { panelName: 'partner-messages' })
-    }
-  }, [isCustomerTyping, isNolTyping, isPartnerTyping, emit])
-
-  const handleSubmitChange = (): void => {
-    actions.setCustomerMessages([...state.customerMessages,
-      `예약번호: ${state.reservationNumber}`,
-      `변경 요청: ${state.changeRequest}`,
-      "변경 요청이 접수되었습니다. 잠시만 기다려주세요."
-    ])
-    
-    emit(EventType.CUSTOMER_INPUT_SUBMITTED, {
-      reservationNumber: state.reservationNumber,
-      changeRequest: state.changeRequest
-    })
-  }
-
-  const handleCustomerMenu = (menuNumber: number): void => {
-    emit(EventType.CUSTOMER_MENU_SELECTED, {
-      menuNumber,
-      level: state.currentLevel
-    })
-
-    // Handle UI state changes
-    if (state.currentLevel === MENU_LEVELS.MAIN) {
-      if (menuNumber === 1) {
-        actions.setCustomerMessages([...state.customerMessages,
-          "예약 문의를 선택하셨습니다.",
-          "원하시는 예약 문의 유형을 선택해주세요.",
-          "1. 변경 문의",
-          "2. 취소 문의",
-          "0. 상위 메뉴"
-        ])
-        actions.setCustomerMenus(RESERVATION_MENUS)
-        actions.setCurrentLevel(MENU_LEVELS.RESERVATION)
-        actions.setBreadcrumb(['메인 메뉴', '예약 문의'])
-      } else {
-        actions.addCustomerMessage("죄송합니다. 해당 메뉴는 아직 구현되지 않았습니다.")
-      }
-    } else if (state.currentLevel === MENU_LEVELS.RESERVATION) {
-      if (menuNumber === 0) {
-        actions.setCustomerMessages([...state.customerMessages,
-          "상위 메뉴로 돌아갑니다.",
-          "원하시는 서비스를 선택해주세요.",
-          "1. 예약 문의",
-          "2. 현장 문의", 
-          "3. 기타 문의"
-        ])
-        actions.setCustomerMenus(INITIAL_CUSTOMER_MENUS)
-        actions.setCurrentLevel(MENU_LEVELS.MAIN)
-        actions.setBreadcrumb(['메인 메뉴'])
-      } else if (menuNumber === 2) {
-        actions.addCustomerMessage("취소 문의를 선택하셨습니다.")
-        actions.setBreadcrumb(['메인 메뉴', '예약 문의', '취소 문의'])
-      } else if (menuNumber === 1) {
-        actions.setCustomerMessages([...state.customerMessages,
-          "변경 문의를 선택하셨습니다.",
-          "예약번호와 변경 요청 내역을 입력해주세요."
-        ])
-        actions.setBreadcrumb(['메인 메뉴', '예약 문의', '변경 문의'])
-        actions.setCurrentLevel(MENU_LEVELS.CHANGE_INPUT)
-      }
-    }
-  }
+  }, [actions, state.changeRequest, handleCustomerMenuSelection, handleCustomerInputSubmission])
 
   return (
     <div className="ars-container">
       <CustomerMessages 
-        messages={displayedCustomerMessages}
+        messages={state.customerMessages}
         isHighlighted={state.highlightPanel === 'customer-messages'}
       />
 
@@ -168,20 +129,18 @@ function App(): JSX.Element {
         currentLevel={state.currentLevel}
         reservationNumber={state.reservationNumber}
         changeRequest={state.changeRequest}
-        onMenuClick={handleCustomerMenu}
         onReservationNumberChange={actions.setReservationNumber}
         onChangeRequestChange={actions.setChangeRequest}
-        onSubmitChange={handleSubmitChange}
         isHighlighted={state.highlightPanel === 'customer-menu'}
       />
 
       <NOLSystem 
-        messages={displayedNolMessages}
+        messages={state.nolMessages}
         isHighlighted={state.highlightPanel === 'nol-system'}
       />
 
       <PartnerMessages 
-        messages={displayedPartnerMessages}
+        messages={state.partnerMessages}
         isHighlighted={state.highlightPanel === 'partner-messages'}
       />
 

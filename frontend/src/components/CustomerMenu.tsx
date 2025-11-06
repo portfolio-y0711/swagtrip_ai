@@ -1,3 +1,5 @@
+import { useEventBus } from '../hooks/useEventBus'
+import { EventType } from '../events/eventTypes'
 import { Menu, MenuLevel } from '../types'
 
 interface CustomerMenuProps {
@@ -6,10 +8,8 @@ interface CustomerMenuProps {
   currentLevel: MenuLevel
   reservationNumber: string
   changeRequest: string
-  onMenuClick: (menuNumber: number) => void
   onReservationNumberChange: (value: string) => void
   onChangeRequestChange: (value: string) => void
-  onSubmitChange: () => void
   isHighlighted: boolean
 }
 
@@ -19,12 +19,26 @@ const CustomerMenu: React.FC<CustomerMenuProps> = ({
   currentLevel, 
   reservationNumber, 
   changeRequest, 
-  onMenuClick, 
   onReservationNumberChange, 
   onChangeRequestChange, 
-  onSubmitChange, 
   isHighlighted 
 }) => {
+  const { emit } = useEventBus()
+
+  const handleMenuClick = (menuNumber: number) => {
+    emit(EventType.CUSTOMER_MENU_SELECTED, {
+      menuNumber,
+      level: currentLevel
+    })
+  }
+
+  const handleSubmitChange = () => {
+    emit(EventType.CUSTOMER_INPUT_SUBMITTED, {
+      reservationNumber,
+      changeRequest
+    })
+  }
+
   return (
     <div className={`panel ${isHighlighted ? 'highlight' : ''}`}>
       <h3>고객 메뉴</h3>
@@ -54,7 +68,7 @@ const CustomerMenu: React.FC<CustomerMenuProps> = ({
               rows={4}
             />
           </div>
-          <button className="submit-button" onClick={onSubmitChange}>
+          <button className="submit-button" onClick={handleSubmitChange}>
             제출하기
           </button>
         </div>
@@ -64,7 +78,7 @@ const CustomerMenu: React.FC<CustomerMenuProps> = ({
             <button 
               key={menu.number} 
               className={`menu-button ${menu.disabled ? 'disabled' : ''}`}
-              onClick={() => onMenuClick(menu.number)}
+              onClick={() => handleMenuClick(menu.number)}
               disabled={menu.disabled}
             >
               {menu.number}. {menu.text}
