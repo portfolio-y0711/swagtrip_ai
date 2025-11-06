@@ -35,7 +35,7 @@ function App(): JSX.Element {
   useEffect(() => {
     setDisplayedMessages(customerMessages.slice(0, 5))
     setHighlightPanel('customer-menu')
-  }, [])
+  }, [customerMessages])
 
   useEffect(() => {
     if (customerMessagesRef.current) {
