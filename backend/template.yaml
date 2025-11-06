@@ -69,16 +69,12 @@ Resources:
                 messages:
                   - role: user
                     content:
-                      - text.$: >
+                      - text.$: |
                           States.Format('파트너사 사장님께 직접 전달할 메시지만 작성해줘. 설명이나 코드는 포함하지 말고, 오직 사장님께 보낼 대화 메시지만 생성해줘.
-
+                          고객의 요청만 최대한 간결하고 건조하게 전달하면 좋겠어.
                           안녕하세요, {} 사장님!
-
-                          예약번호 {} 고객님으로부터 다음과 같은 요청이 들어왔습니다:
-                          {}
-
+                          예약번호 {} 고객님으로부터 다음과 같은 요청이 들어왔습니다: {}
                           이 요청을 수락해주실 수 있으실까요?
-
                           수락하시면 Yes 버튼을, 거절하시면 No 버튼을 눌러주세요.', $.partnerName, $.reservationNo, $.ask)
             End: true
             OutputPath: $.Body.output.message.content[0].text
