@@ -80,11 +80,14 @@ function App(): JSX.Element {
         ])
       }),
 
-      eventBus.on(EventType.PARTNER_REQUEST_RECEIVED, ({ reservationNumber }) => {
+      eventBus.on(EventType.PARTNER_REQUEST_RECEIVED, ({ request, reservationNumber }) => {
         actions.setPartnerMessages([
           "고객 변경 요청이 접수되었습니다.",
           `예약번호: ${reservationNumber}`,
-          `변경 내용: ${state.changeRequest}`,
+          "",
+          "AI 시스템 처리 결과:",
+          request,
+          "",
           "위 변경 요청을 수락하시겠습니까?"
         ])
       }),

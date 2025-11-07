@@ -36,7 +36,15 @@ export class BusinessLogicService {
     // API message generation
     eventBus.on(EventType.API_GENERATE_MESSAGE, async ({ ask, partnerName, reservationNo }) => {
       const message = await ApiService.generatePartnerMessage({ ask, partnerName, reservationNo })
+      // NOL 시스템에 먼저 표시
       eventBus.emit(EventType.NOL_SUMMARY_RECEIVED, { summary: message })
+      // 잠시 후 협력사 메시지로 전달
+      setTimeout(() => {
+        eventBus.emit(EventType.PARTNER_REQUEST_RECEIVED, { 
+          request: message, 
+          reservationNumber: this.currentRequest?.reservationNumber || '' 
+        })
+      }, 2000)
     })
   }
 

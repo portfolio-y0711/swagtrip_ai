@@ -60,7 +60,7 @@ const NOLSystem: React.FC<NOLSystemProps> = ({ messages, isHighlighted }) => {
         ))}
         {apiSummary && (
           <div className="message api-summary">
-            <strong>API 응답:</strong>
+            <strong>AI 시스템 요약 처리 결과:</strong>
             <div style={{ marginTop: '8px', whiteSpace: 'pre-line' }}>
               {apiSummary}
             </div>
