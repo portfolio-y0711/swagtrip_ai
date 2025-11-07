@@ -58,13 +58,9 @@ function App(): JSX.Element {
     }
   }, [state.customerMessages, actions])
 
-  const handleCustomerInputSubmission = useCallback((reservationNumber: string, changeRequest: string) => {
-    actions.setCustomerMessages([...state.customerMessages,
-      `예약번호: ${reservationNumber}`,
-      `변경 요청: ${changeRequest}`,
-      "변경 요청이 접수되었습니다. 잠시만 기다려주세요."
-    ])
-  }, [state.customerMessages, actions])
+  const handleCustomerInputSubmission = useCallback((_reservationNumber: string, _changeRequest: string) => {
+    // 고객 안내 멘트 추가 없이 바로 NOL 처리만 진행
+  }, [actions])
 
   // Global event listeners for state management
   useEffect(() => {

@@ -65,7 +65,7 @@ const CustomerMenu: React.FC<CustomerMenuProps> = ({
             <textarea 
               value={changeRequest}
               onChange={(e) => onChangeRequestChange(e.target.value)}
-              rows={8}
+              rows={36}
             />
           </div>
           <button className="submit-button" onClick={handleSubmitChange}>
