@@ -1,5 +1,6 @@
 import { EventType } from '../events/eventTypes'
 import { eventBus } from '../events/eventEmitter'
+import { ApiService } from './apiService'
 import { MENU_LEVELS } from '../utils/constants'
 
 export class BusinessLogicService {
@@ -18,8 +19,8 @@ export class BusinessLogicService {
     })
 
     // Customer input submission logic
-    eventBus.on(EventType.CUSTOMER_INPUT_SUBMITTED, ({ reservationNumber }) => {
-      this.handleChangeRequestSubmission(reservationNumber)
+    eventBus.on(EventType.CUSTOMER_INPUT_SUBMITTED, ({ reservationNumber, changeRequest }) => {
+      this.handleChangeRequestSubmission(reservationNumber, changeRequest)
     })
 
     // NOL processing logic
@@ -27,9 +28,15 @@ export class BusinessLogicService {
       this.processNOLRequest(reservationNumber)
     })
 
-    // Partner request handling
+    // NOL processing complete - trigger API call
     eventBus.on(EventType.NOL_PROCESSING_COMPLETE, () => {
-      this.sendPartnerRequest()
+      this.triggerAPICall()
+    })
+
+    // API message generation
+    eventBus.on(EventType.API_GENERATE_MESSAGE, async ({ ask, partnerName, reservationNo }) => {
+      const message = await ApiService.generatePartnerMessage({ ask, partnerName, reservationNo })
+      eventBus.emit(EventType.NOL_SUMMARY_RECEIVED, { summary: message })
     })
   }
 
@@ -54,9 +61,9 @@ export class BusinessLogicService {
     }
   }
 
-  private handleChangeRequestSubmission(reservationNumber: string) {
-    // Add customer messages
-    eventBus.emit(EventType.CUSTOMER_MESSAGE_COMPLETE, { messageCount: 3 })
+  private handleChangeRequestSubmission(reservationNumber: string, changeRequest: string) {
+    // Store request data for later API call
+    this.currentRequest = { reservationNumber, changeRequest }
     
     // Start NOL processing
     setTimeout(() => {
@@ -73,18 +80,18 @@ export class BusinessLogicService {
     }, 2000)
   }
 
-  private sendPartnerRequest() {
-    setTimeout(() => {
-      eventBus.emit(EventType.PARTNER_REQUEST_RECEIVED, { 
-        request: "고객 변경 요청이 접수되었습니다.",
-        reservationNumber: "15771577"
+  private triggerAPICall() {
+    if (this.currentRequest) {
+      // Call backend API with stored request data
+      eventBus.emit(EventType.API_GENERATE_MESSAGE, {
+        ask: this.currentRequest.changeRequest,
+        partnerName: "제주 바다뷰 펜션", // 하드코딩된 파트너명 (추후 동적으로 변경 가능)
+        reservationNo: this.currentRequest.reservationNumber
       })
-      
-      setTimeout(() => {
-        eventBus.emit(EventType.PARTNER_RESPONSE_REQUIRED, undefined)
-      }, 1000)
-    }, 500)
+    }
   }
+
+  private currentRequest: { reservationNumber: string; changeRequest: string } | null = null
 }
 
 export const businessLogic = new BusinessLogicService()

@@ -159,3 +159,13 @@
 .submit-button:hover {
   background: #218838;
 }
+.message.api-summary {
+  background-color: #e8f5e8;
+  border-left: 4px solid #4caf50;
+  padding: 12px;
+  margin-top: 8px;
+}
+
+.message.api-summary strong {
+  color: #2e7d32;
+}

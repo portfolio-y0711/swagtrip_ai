@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTypingEffect } from '../hooks/useTypingEffect'
 import { useEventBus } from '../hooks/useEventBus'
 import { EventType } from '../events/eventTypes'
+import { eventBus } from '../events/eventEmitter'
 
 interface NOLSystemProps {
   messages: string[]
@@ -10,6 +11,7 @@ interface NOLSystemProps {
 
 const NOLSystem: React.FC<NOLSystemProps> = ({ messages, isHighlighted }) => {
   const { emit } = useEventBus()
+  const [apiSummary, setApiSummary] = useState<string>('')
 
   const { displayedMessages, isTyping } = useTypingEffect(
     messages,
@@ -20,6 +22,22 @@ const NOLSystem: React.FC<NOLSystemProps> = ({ messages, isHighlighted }) => {
       }
     }
   )
+
+  // API 응답 수신 처리
+  useEffect(() => {
+    const unsubscribeApiSummary = eventBus.on(EventType.NOL_SUMMARY_RECEIVED, ({ summary }: { summary: string }) => {
+      setApiSummary(summary)
+    })
+    
+    const unsubscribeNolStart = eventBus.on(EventType.NOL_PROCESSING_START, () => {
+      setApiSummary('')
+    })
+    
+    return () => {
+      unsubscribeApiSummary()
+      unsubscribeNolStart()
+    }
+  }, [])
 
   // 타이핑 중일 때 자신을 하이라이트
   useEffect(() => {
@@ -40,7 +58,15 @@ const NOLSystem: React.FC<NOLSystemProps> = ({ messages, isHighlighted }) => {
             )}
           </div>
         ))}
-        {messages.length === 0 && (
+        {apiSummary && (
+          <div className="message api-summary">
+            <strong>API 응답:</strong>
+            <div style={{ marginTop: '8px', whiteSpace: 'pre-line' }}>
+              {apiSummary}
+            </div>
+          </div>
+        )}
+        {messages.length === 0 && !apiSummary && (
           <div className="message placeholder">NOL 시스템 대기 중...</div>
         )}
       </div>
