@@ -14,10 +14,13 @@ const PartnerMessages: React.FC<PartnerMessagesProps> = ({ messages, isHighlight
   const { displayedMessages, isTyping } = useTypingEffect(
     messages,
     () => {
-      // 협력사 메시지 완료 후 응답 메뉴 표시
-      if (displayedMessages.length === messages.length && messages.length > 0) {
-        console.log('Partner messages typing completed, triggering menu display')
-        emit(EventType.PARTNER_RESPONSE_REQUIRED, undefined)
+      // 모든 메시지가 완료되었을 때만 메뉴 표시
+      console.log('Typing completed. Displayed:', displayedMessages.length + 1, 'Total:', messages.length)
+      if (displayedMessages.length + 1 === messages.length && messages.length > 0) {
+        console.log('All partner messages completed, triggering menu display')
+        setTimeout(() => {
+          emit(EventType.PARTNER_RESPONSE_REQUIRED, undefined)
+        }, 500)
       }
     }
   )
