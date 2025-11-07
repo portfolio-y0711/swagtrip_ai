@@ -44,6 +44,10 @@ export class BusinessLogicService {
           request: message, 
           reservationNumber: this.currentRequest?.reservationNumber || '' 
         })
+        // 협력사 메시지 설정 후 메뉴 활성화
+        setTimeout(() => {
+          eventBus.emit(EventType.PARTNER_RESPONSE_REQUIRED, undefined)
+        }, 100)
       }, 2000)
     })
   }
