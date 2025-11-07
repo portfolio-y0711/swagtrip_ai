@@ -16,6 +16,7 @@ const PartnerMessages: React.FC<PartnerMessagesProps> = ({ messages, isHighlight
     () => {
       // 협력사 메시지 완료 후 응답 메뉴 표시
       if (displayedMessages.length === messages.length && messages.length > 0) {
+        console.log('Partner messages typing completed, triggering menu display')
         emit(EventType.PARTNER_RESPONSE_REQUIRED, undefined)
       }
     }

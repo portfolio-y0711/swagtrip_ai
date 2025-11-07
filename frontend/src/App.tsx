@@ -81,6 +81,7 @@ function App(): JSX.Element {
       }),
 
       eventBus.on(EventType.PARTNER_REQUEST_RECEIVED, ({ request, reservationNumber }) => {
+        actions.setPartnerMenus([]) // 메뉴 초기화
         actions.setPartnerMessages([
           "고객 변경 요청이 접수되었습니다.",
           `예약번호: ${reservationNumber}`,
@@ -93,6 +94,7 @@ function App(): JSX.Element {
       }),
 
       eventBus.on(EventType.PARTNER_RESPONSE_REQUIRED, () => {
+        console.log('Setting partner menus:', PARTNER_MENUS)
         actions.setPartnerMenus(PARTNER_MENUS)
       }),
 
